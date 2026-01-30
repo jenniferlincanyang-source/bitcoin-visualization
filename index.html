@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bitcoin 白皮书 · 详细可视化交互导览</title>
+  <meta name="description" content="基于《Bitcoin: A Peer-to-Peer Electronic Cash System》按章节深读：交易/时间戳/PoW/网络/隐私/确认概率等交互可视化。" />
+  <style>
+    :root{
+      --bg:#0b1224;
+      --panel:#0f172a;
+      --panel-2:#0b132a;
+      --accent:#22d3ee;
+      --accent-2:#a78bfa;
+      --accent-3:#34d399;
+      --text:#e2e8f0;
+      --muted:#94a3b8;
+      --border:#1f2937;
+      --warn:#fbbf24;
+      --danger:#f87171;
+      --success:#4ade80;
+      --shadow: 0 28px 60px rgba(0,0,0,0.35);
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", sans-serif;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(52,211,153,0.10), transparent 36%),
+        radial-gradient(circle at 80% 0%, rgba(56,189,248,0.14), transparent 40%),
+        radial-gradient(circle at 85% 85%, rgba(167,139,250,0.10), transparent 38%),
+        var(--bg);
+      color:var(--text);
+      min-height:100vh;
+    }
+    a{color:var(--accent); text-decoration:none}
+    a:hover{text-decoration:underline}
+    header{
+      padding:28px 20px 8px;
+      text-align:center;
+    }
+    h1{margin:0; font-size:clamp(26px, 4vw, 42px); letter-spacing:.2px}
+    .lead{
+      margin:10px auto 0;
+      max-width:980px;
+      color:var(--muted);
+      line-height:1.7;
+      font-size:15px;
+    }
+    .topbar{
+      width:min(1320px, 94vw);
+      margin: 14px auto 0;
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      justify-content:center;
+      align-items:center;
+    }
+    .btn{
+      border:1px solid var(--border);
+      background: rgba(255,255,255,0.05);
+      color:var(--text);
+      padding:10px 14px;
+      border-radius:12px;
+      cursor:pointer;
+      transition: transform .12s ease, border-color .12s ease, background .12s ease;
+      font-weight:700;
+      letter-spacing:.2px;
+      user-select:none;
+    }
+    .btn.primary{
+      border-color: rgba(34,211,238,0.55);
+      background: linear-gradient(120deg, rgba(34,211,238,0.18), rgba(167,139,250,0.22));
+    }
+    .btn.ghost{
+      background: transparent;
+    }
+    .btn:hover{transform: translateY(-1px); border-color: rgba(148,163,184,0.55)}
+    .kbd{
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 12px;
+      padding:2px 6px;
+      border-radius:8px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.04);
+      color: var(--muted);
+      margin-left:6px;
+    }
+    .layout{
+      width:min(1320px, 94vw);
+      margin: 14px auto 70px;
+      display:grid;
+      grid-template-columns: 320px 1fr;
+      gap: 16px;
+      align-items:start;
+    }
+    @media (max-width: 980px){
+      .layout{grid-template-columns: 1fr;}
+      .sidebar{position: static !important;}
+    }
+    .panel{
+      background: linear-gradient(150deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border:1px solid var(--border);
+      border-radius:16px;
+      padding:16px 16px 18px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+    .panel h2{
+      margin:0 0 10px;
+      font-size:18px;
+      letter-spacing:.2px;
+    }
+    .panel h3{
+      margin:14px 0 8px;
+      font-size:15px;
+      letter-spacing:.2px;
+      color: var(--text);
+    }
+    .muted{color:var(--muted)}
+    .sidebar{
+      position: sticky;
+      top: 14px;
+      align-self:start;
+    }
+    .toc{
+      display:grid;
+      gap:8px;
+      margin-top:10px;
+    }
+    .toc a{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      padding:10px 12px;
+      border-radius:12px;
+      border:1px solid var(--border);
+      background: rgba(255,255,255,0.03);
+      color: var(--text);
+      text-decoration:none;
+    }
+    .toc a:hover{border-color: rgba(34,211,238,0.45)}
+    .toc small{color: var(--muted)}
+    .tagrow{display:flex; flex-wrap:wrap; gap:8px; margin: 10px 0 0;}
+    .tag{
+      font-size:12px;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.03);
+    }
+    .grid-2{display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px;}
+    .grid-3{display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;}
+    .card{
+      background: rgba(255,255,255,0.03);
+      border:1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .pill{
+      display:inline-block;
+      padding:4px 10px;
+      border-radius:999px;
+      font-size: 12px;
+      margin-bottom:8px;
+      background: rgba(34,211,238,0.08);
+      border:1px solid rgba(34,211,238,0.35);
+      color: var(--text);
+    }
+    .quote{
+      margin: 10px 0 0;
+      padding: 12px 12px;
+      border-radius: 14px;
+      border: 1px dashed rgba(148,163,184,0.35);
+      background: rgba(255,255,255,0.02);
+      color: var(--muted);
+      line-height: 1.7;
+      font-size: 14px;
+    }
+    .quote strong{color: var(--text)}
+    .summary{
+      margin-top:10px;
+      background: rgba(255,255,255,0.02);
+      border:1px dashed var(--border);
+      padding:10px 12px;
+      border-radius:12px;
+      color: var(--muted);
+      font-size:14px;
+      line-height:1.6;
+    }
+    .metrics{display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px;}
+    .metric{
+      border:1px dashed var(--border);
+      border-radius:12px;
+      padding:12px;
+      background: rgba(255,255,255,0.02);
+    }
+    .metric span{display:block; color: var(--muted); font-size: 12px;}
+    .metric strong{font-size: 20px;}
+    .row{display:flex; flex-wrap:wrap; gap: 10px; align-items:center;}
+    .slider-row{display:flex; align-items:center; gap: 12px; flex-wrap:wrap;}
+    input[type="range"]{width: 100%}
+    input[type="number"], input[type="text"]{
+      width: 100%;
+      padding: 10px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.03);
+      color: var(--text);
+      outline: none;
+    }
+    .badge{
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.04);
+      color: var(--text);
+      font-weight: 800;
+      min-width: 86px;
+      text-align: center;
+    }
+    .network{
+      height: 250px;
+      background: rgba(255,255,255,0.02);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow:hidden;
+      position: relative;
+    }
+    .network.tall{height: 320px}
+    svg{width:100%; height:100%}
+    .legend{display:flex; flex-wrap:wrap; gap: 10px; margin-top: 8px; color: var(--muted); font-size: 13px;}
+    .legend .dot{width:10px; height:10px; border-radius:50%; display:inline-block}
+    .list{margin:10px 0 0; padding:0; list-style:none; color: var(--muted); line-height: 1.6; font-size: 14px;}
+    .list li{margin-bottom: 6px;}
+    code{
+      background: rgba(255,255,255,0.06);
+      padding: 2px 6px;
+      border-radius: 8px;
+      color: var(--accent);
+    }
+    .chart{height: 240px; border:1px solid var(--border); border-radius: 12px; background: rgba(255,255,255,0.02); padding: 6px;}
+    .split{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 640px){
+      .split{grid-template-columns: 1fr;}
+      .badge{width: 100%;}
+    }
+    details{
+      border:1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      background: rgba(255,255,255,0.02);
+    }
+    summary{cursor:pointer; color: var(--text); font-weight: 800;}
+    .note{
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(34,211,238,0.35);
+      background: rgba(34,211,238,0.06);
+      color: var(--muted);
+      line-height: 1.6;
+      font-size: 14px;
+    }
+    .danger{
+      border-color: rgba(248,113,113,0.35) !important;
+      background: rgba(248,113,113,0.06) !important;
+    }
+    .success{
+      border-color: rgba(74,222,128,0.35) !important;
+      background: rgba(74,222,128,0.06) !important;
+    }
+    .mono{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;}
+    .footer{
+      width:min(1320px, 94vw);
+      margin: 0 auto 60px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Bitcoin 白皮书 · 详细可视化交互导览</h1>
+    <p class="lead">
+      这是一份“按章节深读”的交互笔记：把 <a href="https://bitcoin.org/bitcoin.pdf" target="_blank" rel="noreferrer">《Bitcoin: A Peer-to-Peer Electronic Cash System》</a>
+      的关键概念（交易、时间戳链、PoW、最长链、网络传播、隐私、确认概率）做成可视化和可操作的小实验。
+      <span class="kbd">建议：右侧/下方目录跳转</span>
+    </p>
+    <div class="topbar">
+      <a class="btn primary" href="#pdf">打开白皮书 PDF</a>
+      <a class="btn" href="./chains.html">BTC/ETH 公链运行图（交互）</a>
+      <a class="btn" href="#ch2">第 2 章 交易</a>
+      <a class="btn" href="#ch3">第 3 章 时间戳</a>
+      <a class="btn" href="#ch4">第 4 章 工作量证明</a>
+      <a class="btn" href="#ch5">第 5 章 网络</a>
+      <a class="btn ghost" href="#ch10">第 10 章 隐私</a>
+      <a class="btn ghost" href="#ch11">第 11 章 计算</a>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel sidebar" aria-label="目录">
+      <h2>目录（交互章节）</h2>
+      <div class="toc">
+        <a href="#pdf"><span>PDF 原文</span><small>内嵌阅读</small></a>
+        <a href="#overview"><span>总览</span><small>核心结论</small></a>
+        <a href="#ch2"><span>第 2 章 · Transactions</span><small>UTXO/签名/双花</small></a>
+        <a href="#ch3"><span>第 3 章 · Timestamp Server</span><small>哈希时间戳链</small></a>
+        <a href="#ch4"><span>第 4 章 · Proof-of-Work</span><small>Nonce/难度/累计工作量</small></a>
+        <a href="#ch5"><span>第 5 章 · Network</span><small>广播/分叉/最长链</small></a>
+        <a href="#ch10"><span>第 10 章 · Privacy</span><small>地址匿名性</small></a>
+        <a href="#ch11"><span>第 11 章 · Calculations</span><small>追赶概率</small></a>
+        <a href="#glossary"><span>术语表</span><small>快速复习</small></a>
+      </div>
+      <div class="tagrow">
+        <span class="tag">单文件离线可打开</span>
+        <span class="tag">交互可视化</span>
+        <span class="tag">公式可复现</span>
+      </div>
+      <div class="summary">
+        小提示：如果你用的是 <span class="mono">file://</span> 方式打开，内嵌 PDF 可能会被浏览器限制（Safari/Chrome 表现不同）。
+        这时建议用本地 HTTP（下方我也会给命令），或直接点“在新标签打开 PDF”按钮。
+      </div>
+    </aside>
+
+    <section class="panel" id="pdf">
+      <h2>PDF 原文（内嵌 + 快捷入口）</h2>
+      <div class="row">
+        <a class="btn primary" href="https://bitcoin.org/bitcoin.pdf" target="_blank" rel="noreferrer">在新标签打开 PDF</a>
+        <button class="btn" id="copy-link">复制本页打开链接</button>
+      </div>
+      <div class="summary" id="openlink"></div>
+      <div class="note danger" id="pdf-fallback" style="margin-top:12px; display:none;">
+        你的浏览器可能限制了在 <code>file://</code> 页面中内嵌外部 PDF。请点击上方“在新标签打开 PDF”，或用本地 HTTP 服务打开本页再试。
+      </div>
+      <div class="card" style="margin-top:12px; padding:0; overflow:hidden;">
+        <iframe
+          title="Bitcoin 白皮书 PDF"
+          src="https://bitcoin.org/bitcoin.pdf"
+          id="pdf-iframe"
+          style="width:100%; height:680px; border:0; background:rgba(255,255,255,0.02)"
+          loading="lazy"
+        ></iframe>
+      </div>
+    </section>
+
+    <section class="panel" id="overview">
+      <h2>总览：白皮书在解决什么？</h2>
+      <div class="grid-3">
+        <div class="card">
+          <span class="pill">问题</span>
+          <p class="muted">无需“可信第三方”也能在线转账，并且能防止双花。</p>
+          <div class="quote"><strong>核心痛点：</strong>收款方如何确认同一笔钱没有被同时支付给别人？（double-spending）</div>
+        </div>
+        <div class="card">
+          <span class="pill">关键机制</span>
+          <ul class="list">
+            <li><strong>公开广播</strong>：交易传播到网络</li>
+            <li><strong>区块时间戳链</strong>：把交易哈希进链</li>
+            <li><strong>PoW</strong>：用算力投票，最长链为准</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="pill">安全直觉</span>
+          <p class="muted">只要诚实节点控制的算力 > 攻击者，诚实链增长更快；想篡改历史必须重做 PoW 并追上。</p>
+        </div>
+      </div>
+      <div class="metrics" style="margin-top:12px;">
+        <div class="metric"><span>区块目标间隔</span><strong>10 分钟</strong></div>
+        <div class="metric"><span>共识方式</span><strong>PoW + 最长链</strong></div>
+        <div class="metric"><span>交易表示</span><strong>“签名链”</strong></div>
+        <div class="metric"><span>确认含义</span><strong>后续区块叠加</strong></div>
+      </div>
+      <details style="margin-top:12px;">
+        <summary>为什么要“不可逆”？</summary>
+        <p class="muted" style="margin:10px 0 0; line-height:1.7;">
+          白皮书强调“以密码学证明替代信任”，让交易在计算上“难以逆转”，从而降低争议仲裁成本（见引言）。
+        </p>
+      </details>
+    </section>
+
+    <section class="panel" id="ch2">
+      <h2>第 2 章 · 交易（Transactions）</h2>
+      <div class="quote">
+        <strong>原文摘录（意译）</strong>：把一枚“电子币”视为<strong>数字签名链</strong>。每次转移时，当前所有者签名“上一笔交易哈希 + 下一任公钥”，并附在链尾；收款人可验证签名链的所有权传递。
+      </div>
+
+      <div class="grid-2" style="margin-top:12px;">
+        <div class="card">
+          <span class="pill">交互 2.1：UTXO 视角的“输入 → 输出”</span>
+          <div class="slider-row">
+            <span class="badge">输入数</span>
+            <input id="in-count" type="range" min="1" max="6" step="1" value="2"/>
+            <span class="badge" id="in-count-label">2</span>
+          </div>
+          <div class="slider-row">
+            <span class="badge">输出数</span>
+            <input id="out-count" type="range" min="1" max="6" step="1" value="3"/>
+            <span class="badge" id="out-count-label">3</span>
+          </div>
+          <div class="slider-row">
+            <span class="badge">输入总额 (BTC)</span>
+            <input id="amount-total" type="range" min="0.1" max="8" step="0.1" value="1.5"/>
+            <span class="badge" id="amount-label">1.5</span>
+          </div>
+          <div class="slider-row">
+            <span class="badge">费率 (‰)</span>
+            <input id="fee-rate" type="range" min="0.1" max="10" step="0.1" value="2"/>
+            <span class="badge" id="fee-label">2.0</span>
+          </div>
+          <div class="summary" id="utxo-desc"></div>
+          <div class="note" style="margin-top:10px;">
+            白皮书的“签名链”是概念描述。现代实现中，常用 UTXO + 脚本/签名验证来表达“谁有权花费哪个输出”。
+          </div>
+        </div>
+
+        <div>
+          <div class="network tall" id="utxo-vis" aria-label="UTXO 可视化"></div>
+          <div class="legend">
+            <span><span class="dot" style="background: var(--accent);"></span> 输入 UTXO</span>
+            <span><span class="dot" style="background: var(--accent-3);"></span> 新输出</span>
+            <span><span class="dot" style="background: var(--warn);"></span> 矿工费</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top:12px;">
+        <div class="card">
+          <span class="pill">交互 2.2：为什么“必须知道谁先到”？（双花）</span>
+          <p class="muted">白皮书强调：想证明“没有更早的冲突交易”，就得有一个大家都同意的公开历史顺序。下面用一个小实验模拟“冲突交易”的传播。</p>
+          <div class="row" style="margin-top:10px;">
+            <button class="btn primary" id="ds-run">开始模拟</button>
+            <button class="btn" id="ds-reset">重置</button>
+          </div>
+          <div class="summary" id="ds-desc"></div>
+        </div>
+        <div>
+          <div class="network tall" id="ds-vis" aria-label="双花传播模拟"></div>
+          <div class="legend">
+            <span><span class="dot" style="background: var(--accent);"></span> 交易 A</span>
+            <span><span class="dot" style="background: var(--danger);"></span> 交易 B（冲突）</span>
+            <span><span class="dot" style="background: rgba(148,163,184,0.9);"></span> 节点已看到</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="ch3">
+      <h2>第 3 章 · 时间戳服务器（Timestamp Server）</h2>
+      <div class="quote">
+        <strong>原文摘录（意译）</strong>：把待时间戳的数据块取哈希并广泛发布；每个时间戳包含上一个时间戳的哈希，从而形成链。后续时间戳会“加固”之前的时间戳。
+      </div>
+      <div class="grid-2" style="margin-top:12px;">
+        <div class="card">
+          <span class="pill">交互 3.1：哈希链（玩具版）</span>
+          <p class="muted">这里不做真实 SHA-256（为了单文件离线和速度），用一个小型哈希函数来演示“链式引用”与“篡改扩散”。</p>
+          <div class="split" style="margin-top:10px;">
+            <div>
+              <label class="muted">待写入的“交易摘要”</label>
+              <input id="ts-input" type="text" value="Alice pays Bob 1 BTC"/>
+            </div>
+            <div>
+              <label class="muted">追加条目数量</label>
+              <input id="ts-count" type="number" min="1" max="8" value="4"/>
+            </div>
+          </div>
+          <div class="row" style="margin-top:10px;">
+            <button class="btn primary" id="ts-build">生成链</button>
+            <button class="btn" id="ts-tamper">篡改第 2 条并重算</button>
+          </div>
+          <div class="summary" id="ts-desc"></div>
+        </div>
+        <div>
+          <div class="network tall" id="ts-vis" aria-label="时间戳链可视化"></div>
+          <div class="legend">
+            <span><span class="dot" style="background: var(--accent-2);"></span> prevHash 引用</span>
+            <span><span class="dot" style="background: var(--danger);"></span> 篡改影响</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="ch4">
+      <h2>第 4 章 · 工作量证明（Proof-of-Work）</h2>
+      <div class="quote">
+        <strong>原文摘录（意译）</strong>：PoW 通过扫描 Nonce 寻找一个哈希，使其前导零位达到目标。验证很便宜（一次哈希），但找到解平均要指数级工作量。
+      </div>
+
+      <div class="grid-2" style="margin-top:12px;">
+        <div class="card">
+          <span class="pill">交互 4.1：挖矿小游戏（玩具哈希 + 难度）</span>
+          <p class="muted">你可以调整“难度”（需要更多前导 0），观察平均尝试次数如何指数增长。</p>
+          <div class="slider-row">
+            <span class="badge">难度 (0 前导数)</span>
+            <input id="pow-diff" type="range" min="1" max="5" step="1" value="3"/>
+            <span class="badge" id="pow-diff-label">3</span>
+          </div>
+          <div class="slider-row">
+            <span class="badge">每秒尝试</span>
+            <input id="pow-rate" type="range" min="100" max="5000" step="100" value="1200"/>
+            <span class="badge" id="pow-rate-label">1200</span>
+          </div>
+          <div class="row" style="margin-top:10px;">
+            <button class="btn primary" id="pow-start">开始挖矿</button>
+            <button class="btn" id="pow-stop">停止</button>
+            <button class="btn" id="pow-reset">重置</button>
+          </div>
+          <div class="summary" id="pow-desc"></div>
+        </div>
+        <div>
+          <div class="network tall" id="pow-vis" aria-label="PoW 可视化"></div>
+          <div class="legend">
+            <span><span class="dot" style="background: var(--accent);"></span> 正在尝试</span>
+            <span><span class="dot" style="background: var(--success);"></span> 找到解</span>
+            <span><span class="dot" style="background: var(--accent-2);"></span> 目标阈值</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top:12px;">
+        <div class="card">
+          <span class="pill">交互 4.2：默克尔树（简化版）</span>
+          <p class="muted">区块把交易组织成默克尔树；任意一笔交易变化会改变根，从而改变区块哈希（需要重做 PoW）。</p>
+          <div class="split" style="margin-top:10px;">
+            <div>
+              <label class="muted">交易条数</label>
+              <input id="mtx-n" type="number" min="2" max="16" value="8"/>
+            </div>
+            <div>
+              <label class="muted">篡改哪一笔 (0-based)</label>
+              <input id="mtx-tamper-idx" type="number" min="0" max="15" value="3"/>
+            </div>
+          </div>
+          <div class="row" style="margin-top:10px;">
+            <button class="btn primary" id="mtx-build">生成默克尔树</button>
+            <button class="btn" id="mtx-tamper">篡改并重算</button>
+          </div>
+          <div class="summary" id="mtx-desc"></div>
+        </div>
+        <div>
+          <div class="network tall" id="mtx-vis" aria-label="默克尔树可视化"></div>
+          <div class="legend">
+            <span><span class="dot" style="background: var(--accent-3);"></span> 叶子(交易)</span>
+            <span><span class="dot" style="background: var(--accent-2);"></span> 中间节点</span>
+            <span><span class="dot" style="background: var(--accent);"></span> Root</span>
+            <span><span class="dot" style="background: var(--danger);"></span> 篡改路径</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="ch5">
+      <h2>第 5 章 · 网络（Network）</h2>
+      <div class="quote">
+        <strong>原文摘录（意译）</strong>：交易广播到所有节点；节点打包区块并做 PoW；找到区块后广播；节点只接受“有效且未花费”的交易；
+        节点以累计工作量最多的最长链为准，遇到并行区块会暂存分叉，直到下一块打破平局。
+      </div>
+
+      <div class="grid-2" style="margin-top:12px;">
+        <div class="card">
+          <span class="pill">交互 5.1：分叉与“最长链”</span>
+          <p class="muted">调节网络传播延迟与出块速度，观察分叉出现频率；延迟越大、出块越快，越容易产生临时分叉。</p>
+          <div class="slider-row">
+            <span class="badge">节点数</span>
+            <input id="net-n" type="range" min="8" max="28" step="1" value="16"/>
+            <span class="badge" id="net-n-label">16</span>
+          </div>
+          <div class="slider-row">
+            <span class="badge">传播延迟 (ms)</span>
+            <input id="net-lat" type="range" min="10" max="600" step="10" value="180"/>
+            <span class="badge" id="net-lat-label">180</span>
+          </div>
+          <div class="slider-row">
+            <span class="badge">出块间隔 (s)</span>
+            <input id="net-blocktime" type="range" min="2" max="12" step="1" value="5"/>
+            <span class="badge" id="net-blocktime-label">5</span>
+          </div>
+          <div class="row" style="margin-top:10px;">
+            <button class="btn primary" id="net-start">开始</button>
+            <button class="btn" id="net-stop">停止</button>
+            <button class="btn" id="net-reset">重置</button>
+          </div>
+          <div class="summary" id="net-desc"></div>
+        </div>
+        <div>
+          <div class="network tall" id="net-vis" aria-label="网络传播与分叉可视化"></div>
+          <div class="legend">
+            <span><span class="dot" style="background: var(--accent);"></span> 当前主链 tip</span>
+            <span><span class="dot" style="background: var(--danger);"></span> 分叉 tip</span>
+            <span><span class="dot" style="background: rgba(148,163,184,0.9);"></span> 节点状态</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="ch10">
+      <h2>第 10 章 · 隐私（Privacy）</h2>
+      <div class="quote">
+        <strong>原文摘录（意译）</strong>：公开广播导致交易可见，但可通过“公钥匿名”缓解；为每笔交易使用新的密钥对，降低链上关联性；
+        但多输入交易仍可能暴露“这些输入属于同一所有者”的关联。
+      </div>
+      <div class="grid-2" style="margin-top:12px;">
+        <div class="card">
+          <span class="pill">交互 10.1：地址复用 vs. 一次一地址</span>
+          <p class="muted">这是一个“关联性”玩具模型：同一地址复用会把交易图聚拢成大连通分量；一次一地址会更分散。</p>
+          <div class="slider-row">
+            <span class="badge">交易数</span>
+            <input id="priv-tx" type="range" min="10" max="80" step="5" value="40"/>
+            <span class="badge" id="priv-tx-label">40</span>
+          </div>
+          <div class="slider-row">
+            <span class="badge">复用概率</span>
+            <input id="priv-reuse" type="range" min="0" max="1" step="0.05" value="0.35"/>
+            <span class="badge" id="priv-reuse-label">0.35</span>
+          </div>
+          <div class="row" style="margin-top:10px;">
+            <button class="btn primary" id="priv-gen">生成交易图</button>
+          </div>
+          <div class="summary" id="priv-desc"></div>
+        </div>
+        <div>
+          <div class="network tall" id="priv-vis" aria-label="隐私关联图"></div>
+          <div class="legend">
+            <span><span class="dot" style="background: var(--accent-3);"></span> 地址</span>
+            <span><span class="dot" style="background: rgba(148,163,184,0.9);"></span> 交易边</span>
+            <span><span class="dot" style="background: var(--warn);"></span> 复用热点</span>
+          </div>
+        </div>
+      </div>
+      <div class="note danger" style="margin-top:12px;">
+        注意：这只是帮助理解“关联性”的直觉，不是对真实链上隐私的完整刻画（真实情况还有找零输出、地址聚类启发式等）。
+      </div>
+    </section>
+
+    <section class="panel" id="ch11">
+      <h2>第 11 章 · 计算（Calculations）：攻击者追赶概率</h2>
+      <div class="quote">
+        白皮书给出：当诚实算力占比 <code>p = 1 - q</code>，攻击者占比为 <code>q</code>，交易已被包含且后面再叠加 <code>z</code> 个确认时，
+        攻击者仍能追赶成功的概率可用泊松分布近似并计算。
+      </div>
+      <div class="grid-2" style="margin-top:12px;">
+        <div class="card">
+          <span class="pill">交互 11.1：按白皮书公式计算 P</span>
+          <div class="slider-row">
+            <span class="badge">攻击者算力 q</span>
+            <input id="q-slider" type="range" min="0.01" max="0.49" step="0.01" value="0.3"/>
+            <span class="badge" id="q-label">0.30</span>
+          </div>
+          <div class="slider-row">
+            <span class="badge">确认数 z</span>
+            <input id="z-slider" type="range" min="0" max="30" step="1" value="6"/>
+            <span class="badge" id="z-label">6</span>
+          </div>
+          <div class="summary" id="prob-desc"></div>
+          <details style="margin-top:10px;">
+            <summary>展开公式（白皮书）</summary>
+            <div class="quote" style="margin-top:10px;">
+              \( \lambda = z \frac{q}{p} \)，\( p = 1-q \)<br/>
+              \( P = 1 - \sum_{k=0}^{z}\frac{\lambda^k e^{-\lambda}}{k!}\left(1-\left(\frac{q}{p}\right)^{z-k}\right)\)
+            </div>
+          </details>
+        </div>
+        <div class="chart">
+          <svg id="prob-chart" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="glossary">
+      <h2>术语表（快速复习）</h2>
+      <div class="grid-2">
+        <div class="card">
+          <span class="pill">共识与链</span>
+          <ul class="list">
+            <li><strong>区块</strong>：把交易集合打包并包含前一区块哈希。</li>
+            <li><strong>最长链</strong>：白皮书语境里指累计 PoW 最大的链。</li>
+            <li><strong>确认 (z)</strong>：交易所在区块之后又追加了 z 个区块。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="pill">交易与隐私</span>
+          <ul class="list">
+            <li><strong>数字签名链</strong>：所有权传递通过签名连接。</li>
+            <li><strong>UTXO</strong>：未花费输出，可作为下一笔输入。</li>
+            <li><strong>地址复用</strong>：会提升可关联性，白皮书建议尽量避免。</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer" style="margin-top:12px;">
+        参考原文：<a href="https://bitcoin.org/bitcoin.pdf" target="_blank" rel="noreferrer">bitcoin.org/bitcoin.pdf</a>。
+        本页面的哈希/挖矿/网络模型为“教学用简化”，目的是直观呈现白皮书机制与权衡。
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // ------------------------------------------------------------
+    // Utilities (toy hash + helpers)
+    // ------------------------------------------------------------
+    const PDF_URL = "https://bitcoin.org/bitcoin.pdf";
+    const $ = (id) => document.getElementById(id);
+    const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+    const fmt = (n, d=4) => Number(n).toFixed(d);
+
+    // Toy hash (fast, deterministic). Not cryptographic.
+    function toyHash(str) {
+      let h1 = 0x811c9dc5;
+      for (let i = 0; i < str.length; i++) {
+        h1 ^= str.charCodeAt(i);
+        h1 = Math.imul(h1, 0x01000193);
+      }
+      // unsigned + hex
+      return (h1 >>> 0).toString(16).padStart(8, "0");
+    }
+
+    function toyHashBytes(str) {
+      // Expand into pseudo-bytes using repeated mixing for visualization
+      let x = 2166136261 >>> 0;
+      const out = [];
+      for (let i = 0; i < 32; i++) {
+        const ch = str.charCodeAt(i % str.length) || 0;
+        x ^= (ch + i * 131) >>> 0;
+        x = Math.imul(x, 16777619) >>> 0;
+        out.push(x & 0xff);
+      }
+      return out;
+    }
+
+    function drawSvg(container, drawFn) {
+      container.innerHTML = "";
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      container.appendChild(svg);
+      const w = container.clientWidth || 600;
+      const h = container.clientHeight || 240;
+      drawFn(svg, w, h);
+      return svg;
+    }
+
+    function svgEl(name, attrs = {}) {
+      const el = document.createElementNS("http://www.w3.org/2000/svg", name);
+      Object.entries(attrs).forEach(([k,v]) => el.setAttribute(k, String(v)));
+      return el;
+    }
+
+    function drawText(svg, x, y, text, opts = {}) {
+      const t = svgEl("text", { x, y, fill: opts.fill || "var(--muted)", "font-size": opts.size || 11, "text-anchor": opts.anchor || "start" });
+      t.textContent = text;
+      svg.appendChild(t);
+      return t;
+    }
+
+    // ------------------------------------------------------------
+    // Section: Copy open link
+    // ------------------------------------------------------------
+    function renderOpenLink() {
+      const href = window.location.href || "";
+      const fallback = "file:///Users/lincanyang/cursor/index.html";
+      const link = href.startsWith("file:") || href.startsWith("http") ? href : fallback;
+      $("openlink").innerHTML = `本页打开链接：<code>${link}</code>`;
+    }
+    $("copy-link").addEventListener("click", async () => {
+      const txt = ($("openlink").textContent || "").replace(/^本页打开链接：\s*/,"").trim();
+      try {
+        await navigator.clipboard.writeText(txt);
+        $("openlink").innerHTML = `已复制：<code>${txt}</code>`;
+      } catch {
+        $("openlink").innerHTML = `复制失败（可能是 file:// 权限限制）。你可以手动复制：<code>${txt}</code>`;
+      }
+    });
+    // PDF iframe fallback
+    const pdfIframe = $("pdf-iframe");
+    if (pdfIframe) {
+      // Some browsers don't fire onerror for blocked embeds; show fallback if not loaded soon.
+      let settled = false;
+      const showFallback = () => { if (!settled) { $("pdf-fallback").style.display = "block"; } };
+      pdfIframe.addEventListener("load", () => { settled = true; });
+      pdfIframe.addEventListener("error", showFallback);
+      setTimeout(showFallback, 1500);
+    }
+
+    // ------------------------------------------------------------
+    // Ch2: UTXO flow visualization
+    // ------------------------------------------------------------
+    function splitOutputs(total, count) {
+      const shares = [];
+      let remaining = total;
+      for (let i = 0; i < count - 1; i++) {
+        const part = Math.max(0.0001, (remaining * (0.18 + Math.random() * 0.42)));
+        shares.push(part);
+        remaining -= part;
+      }
+      shares.push(Math.max(0.0001, remaining));
+      const sum = shares.reduce((a,b)=>a+b,0);
+      return shares.map(x => +(x / sum * total).toFixed(6));
+    }
+
+    function drawCircle(svg, x, y, r, fill, label, labelColor="var(--muted)") {
+      const c = svgEl("circle", { cx:x, cy:y, r, fill, stroke:"rgba(255,255,255,0.35)", "stroke-width":1 });
+      svg.appendChild(c);
+      drawText(svg, x + r + 6, y + 4, label, { fill: labelColor, size: 11 });
+    }
+
+    function drawUtxo() {
+      const inCount = Number($("in-count").value);
+      const outCount = Number($("out-count").value);
+      const total = Number($("amount-total").value);
+      const feeRatePermille = Number($("fee-rate").value);
+      const fee = +(Math.max(0.00001, total * (feeRatePermille / 1000))).toFixed(6);
+      const outputs = splitOutputs(Math.max(0.00001, total - fee), outCount);
+
+      $("in-count-label").textContent = inCount;
+      $("out-count-label").textContent = outCount;
+      $("amount-label").textContent = total.toFixed(2);
+      $("fee-label").textContent = feeRatePermille.toFixed(1);
+      $("utxo-desc").textContent =
+        `输入 ${inCount} 个 UTXO，合计 ${fmt(total,6)} BTC；费率 ${feeRatePermille.toFixed(1)}‰ → 矿工费约 ${fmt(fee,6)} BTC；生成 ${outCount} 个新输出（合计 ${fmt(outputs.reduce((a,b)=>a+b,0),6)} BTC）。`;
+
+      const box = $("utxo-vis");
+      drawSvg(box, (svg, w, h) => {
+        const inNodes = Array.from({length: inCount}, (_, i) => ({
+          x: w * 0.18,
+          y: h * (0.12 + 0.76 * (i / Math.max(1, inCount - 1))),
+          val: total / inCount
+        }));
+        const outNodes = outputs.map((v, i) => ({
+          x: w * 0.82,
+          y: h * (0.12 + 0.76 * (i / Math.max(1, outCount - 1))),
+          val: v
+        }));
+        const feeNode = { x: w * 0.50, y: h * 0.50, val: fee };
+
+        inNodes.forEach(a => {
+          outNodes.forEach(b => {
+            svg.appendChild(svgEl("line", {
+              x1:a.x, y1:a.y, x2:b.x, y2:b.y,
+              stroke:"rgba(167,139,250,0.40)", "stroke-width": 1.2
+            }));
+          });
+          svg.appendChild(svgEl("line", {
+            x1:a.x, y1:a.y, x2:feeNode.x, y2:feeNode.y,
+            stroke:"rgba(234,179,8,0.55)", "stroke-width": 1.2
+          }));
+        });
+
+        inNodes.forEach(n => drawCircle(svg, n.x, n.y, 10, "var(--accent)", `${fmt(n.val,6)} BTC`));
+        outNodes.forEach(n => drawCircle(svg, n.x, n.y, 9, "var(--accent-3)", `${fmt(n.val,6)} BTC`));
+        drawCircle(svg, feeNode.x, feeNode.y, 10, "var(--warn)", `fee ${fmt(feeNode.val,6)} BTC`, "rgba(234,179,8,0.95)");
+      });
+    }
+
+    // ------------------------------------------------------------
+    // Ch2: Double-spend propagation toy simulation
+    // ------------------------------------------------------------
+    let dsState = null;
+    function initDs() {
+      const N = 14;
+      const nodes = Array.from({length:N}, (_, i) => ({ id:i, seenA:false, seenB:false, t:0 }));
+      dsState = { N, nodes, running:false, tick:0, timer:null };
+      $("ds-desc").textContent = "点击“开始模拟”：A 与 B 为两笔冲突交易，从不同节点几乎同时广播。看哪些节点先看到哪一笔。";
+      drawDs();
+    }
+    function drawDs() {
+      const box = $("ds-vis");
+      if (!dsState) return;
+      drawSvg(box, (svg, w, h) => {
+        const cx = w/2, cy = h/2, R = Math.min(w,h)*0.34;
+        dsState.nodes.forEach((n, i) => {
+          const ang = (i / dsState.N) * Math.PI * 2 - Math.PI/2;
+          n.x = cx + Math.cos(ang)*R;
+          n.y = cy + Math.sin(ang)*R;
+        });
+        // links (ring + chords)
+        for (let i = 0; i < dsState.N; i++) {
+          const a = dsState.nodes[i];
+          const b = dsState.nodes[(i+1)%dsState.N];
+          svg.appendChild(svgEl("line", { x1:a.x, y1:a.y, x2:b.x, y2:b.y, stroke:"rgba(148,163,184,0.25)", "stroke-width":1 }));
+        }
+        for (let i = 0; i < dsState.N; i+=3) {
+          const a = dsState.nodes[i];
+          const b = dsState.nodes[(i+5)%dsState.N];
+          svg.appendChild(svgEl("line", { x1:a.x, y1:a.y, x2:b.x, y2:b.y, stroke:"rgba(148,163,184,0.18)", "stroke-width":1 }));
+        }
+        // nodes
+        dsState.nodes.forEach((n) => {
+          const seen = n.seenA || n.seenB;
+          const fill = n.seenA && n.seenB ? "rgba(234,179,8,0.85)" : (n.seenA ? "var(--accent)" : (n.seenB ? "var(--danger)" : "rgba(148,163,184,0.35)"));
+          svg.appendChild(svgEl("circle", { cx:n.x, cy:n.y, r:10, fill, stroke:"rgba(255,255,255,0.35)", "stroke-width":1 }));
+          drawText(svg, n.x, n.y+4, String(n.id), { anchor:"middle", fill: seen ? "var(--panel)" : "var(--muted)", size: 11 });
+        });
+        drawText(svg, 10, 18, `tick=${dsState.tick}`, { fill:"var(--muted)", size: 12 });
+        drawText(svg, 10, 36, `A先看到: ${dsState.nodes.filter(n=>n.seenA && !n.seenB).length}  |  B先看到: ${dsState.nodes.filter(n=>n.seenB && !n.seenA).length}  |  两者都看到: ${dsState.nodes.filter(n=>n.seenA && n.seenB).length}`, { fill:"var(--muted)", size: 12 });
+      });
+    }
+    function dsStep() {
+      if (!dsState) return;
+      dsState.tick++;
+      const latency = 1 + Math.random()*2; // toy
+      // seed at two sources
+      if (dsState.tick === 1) {
+        dsState.nodes[1].seenA = true;
+        dsState.nodes[9].seenB = true;
+      }
+      // spread
+      const next = dsState.nodes.map(n => ({...n}));
+      const neighbors = (i) => [ (i-1+dsState.N)%dsState.N, (i+1)%dsState.N, (i+5)%dsState.N ];
+      for (let i = 0; i < dsState.N; i++) {
+        const n = dsState.nodes[i];
+        neighbors(i).forEach(j => {
+          const m = dsState.nodes[j];
+          if (n.seenA && !m.seenA && Math.random() < 0.45/latency) next[j].seenA = true;
+          if (n.seenB && !m.seenB && Math.random() < 0.45/latency) next[j].seenB = true;
+        });
+      }
+      dsState.nodes = next;
+      const done = dsState.nodes.every(n => n.seenA || n.seenB);
+      $("ds-desc").textContent = done
+        ? "模拟结束：不同节点可能先看到不同冲突交易。白皮书的核心是：需要一个全网最终一致的“先后顺序”（靠区块+PoW 最长链）。"
+        : "传播中：有些节点已经看到 A 或 B（或两者）。继续观察“分布式网络里谁先到”的不确定性。";
+      drawDs();
+      if (done && dsState.timer) { clearInterval(dsState.timer); dsState.timer = null; }
+    }
+
+    $("ds-run").addEventListener("click", () => {
+      if (!dsState) initDs();
+      if (dsState.timer) return;
+      dsState.timer = setInterval(dsStep, 260);
+    });
+    $("ds-reset").addEventListener("click", () => {
+      if (dsState && dsState.timer) { clearInterval(dsState.timer); }
+      initDs();
+    });
+
+    // ------------------------------------------------------------
+    // Ch3: Timestamp hash chain
+    // ------------------------------------------------------------
+    let tsChain = [];
+    function buildTimestampChain() {
+      const payload = $("ts-input").value || "";
+      const count = clamp(Number($("ts-count").value) || 4, 1, 8);
+      tsChain = [];
+      let prev = "00000000";
+      for (let i = 0; i < count; i++) {
+        const data = `${payload} | item=${i} | t=${Date.now()+i}`;
+        const hash = toyHash(prev + "|" + data);
+        tsChain.push({ i, data, prev, hash, tampered:false });
+        prev = hash;
+      }
+      $("ts-desc").textContent = `已生成 ${count} 个时间戳条目：每条的 hash 依赖上一条 hash（prevHash）。`;
+      drawTimestampChain();
+    }
+    function tamperTimestampChain() {
+      if (tsChain.length < 2) return;
+      // Tamper item 1 and recompute forward
+      tsChain[1].data = tsChain[1].data + " [TAMPER]";
+      for (let i = 1; i < tsChain.length; i++) {
+        const prev = (i === 0) ? "00000000" : tsChain[i-1].hash;
+        const old = tsChain[i].hash;
+        tsChain[i].prev = prev;
+        tsChain[i].hash = toyHash(prev + "|" + tsChain[i].data);
+        tsChain[i].tampered = (tsChain[i].hash !== old) || i === 1;
+      }
+      $("ts-desc").textContent = "已篡改第 2 条并向后重算：你会看到篡改导致后续所有 hash 改变（这就是“链式加固”的直觉）。";
+      drawTimestampChain();
+    }
+    function drawTimestampChain() {
+      const box = $("ts-vis");
+      if (!box) return;
+      drawSvg(box, (svg, w, h) => {
+        const pad = 18;
+        const n = tsChain.length || 0;
+        const step = n <= 1 ? 0 : (w - pad*2) / (n - 1);
+        for (let i = 0; i < n; i++) {
+          const x = pad + i*step;
+          const y = h * 0.55;
+          if (i < n-1) {
+            svg.appendChild(svgEl("line", { x1:x+26, y1:y, x2:(pad+(i+1)*step)-26, y2:y, stroke:"rgba(167,139,250,0.55)", "stroke-width":2 }));
+          }
+          const node = tsChain[i];
+          const fill = node.tampered ? "rgba(248,113,113,0.85)" : "rgba(167,139,250,0.85)";
+          svg.appendChild(svgEl("rect", { x:x-26, y:y-18, width:52, height:36, rx:8, fill, stroke:"rgba(255,255,255,0.35)" }));
+          drawText(svg, x, y+4, `#${node.i}`, { anchor:"middle", fill:"var(--panel)", size: 12 });
+          drawText(svg, x, y+28, node.hash.slice(0,6), { anchor:"middle", fill:"var(--muted)", size: 11 });
+        }
+        if (n === 0) drawText(svg, 12, 20, "点击“生成链”开始", { fill:"var(--muted)", size: 12 });
+      });
+    }
+    $("ts-build").addEventListener("click", buildTimestampChain);
+    $("ts-tamper").addEventListener("click", tamperTimestampChain);
+
+    // ------------------------------------------------------------
+    // Ch4: PoW toy mining
+    // ------------------------------------------------------------
+    let powTimer = null;
+    let powState = { nonce:0, tries:0, found:false, best:"ffffffff", start:0, rate:1200, diff:3, lastHash:"" };
+    function powTargetPrefix(diff) {
+      return "0".repeat(diff);
+    }
+    function powHash(blockHeader, nonce) {
+      // toy: hash(header|nonce) -> hex
+      return toyHash(blockHeader + "|" + nonce);
+    }
+    function powReset() {
+      if (powTimer) { clearInterval(powTimer); powTimer = null; }
+      powState = { nonce:0, tries:0, found:false, best:"ffffffff", start:0, rate:Number($("pow-rate").value), diff:Number($("pow-diff").value), lastHash:"" };
+      $("pow-desc").textContent = "点击“开始挖矿”，不断尝试 nonce，直到 hash 以足够多的前导 0 开头。";
+      drawPow();
+    }
+    function powTick() {
+      if (powState.found) return;
+      const diff = Number($("pow-diff").value);
+      const rate = Number($("pow-rate").value);
+      powState.diff = diff;
+      powState.rate = rate;
+      const prefix = powTargetPrefix(diff);
+      const header = "prev=...|merkle=...|time=...|nBits=...";
+      const batch = Math.max(1, Math.floor(rate/20));
+      for (let i = 0; i < batch; i++) {
+        const h = powHash(header, powState.nonce);
+        powState.lastHash = h;
+        powState.tries++;
+        if (h < powState.best) powState.best = h;
+        if (h.startsWith(prefix)) {
+          powState.found = true;
+          break;
+        }
+        powState.nonce++;
+      }
+      const elapsed = (performance.now() - powState.start) / 1000;
+      const speed = powState.tries / Math.max(0.001, elapsed);
+      $("pow-desc").textContent = powState.found
+        ? `找到解：nonce=${powState.nonce}，hash=${powState.lastHash}（前导 ${diff} 个 0）。耗时 ${elapsed.toFixed(2)}s，平均速度 ${speed.toFixed(0)} 次/秒。`
+        : `尝试中… nonce=${powState.nonce}，最近 hash=${powState.lastHash}，当前最小 hash=${powState.best}。已尝试 ${powState.tries} 次（约 ${speed.toFixed(0)} 次/秒）。`;
+      drawPow();
+      if (powState.found && powTimer) { clearInterval(powTimer); powTimer = null; }
+    }
+    function drawPow() {
+      const box = $("pow-vis");
+      const diff = Number($("pow-diff").value);
+      const prefix = powTargetPrefix(diff);
+      drawSvg(box, (svg, w, h) => {
+        // draw target line (conceptual)
+        svg.appendChild(svgEl("rect", { x:14, y:18, width:w-28, height:18, rx:9, fill:"rgba(167,139,250,0.16)", stroke:"rgba(167,139,250,0.35)" }));
+        drawText(svg, 20, 32, `目标：hash 以 "${prefix}" 开头`, { fill:"rgba(167,139,250,0.9)", size: 12 });
+
+        const bytes = toyHashBytes((powState.lastHash || "00000000") + "|" + powState.nonce);
+        const barW = (w-28)/bytes.length;
+        bytes.forEach((b, i) => {
+          const bh = (b/255) * (h*0.52);
+          svg.appendChild(svgEl("rect", {
+            x:14 + i*barW,
+            y:h - 22 - bh,
+            width: Math.max(1, barW-1),
+            height: bh,
+            fill: powState.found ? "rgba(74,222,128,0.85)" : "rgba(34,211,238,0.7)"
+          }));
+        });
+        drawText(svg, 14, h-8, `nonce=${powState.nonce}  tries=${powState.tries}  last=${powState.lastHash}`, { fill:"var(--muted)", size: 12 });
+      });
+    }
+    $("pow-diff").addEventListener("input", () => { $("pow-diff-label").textContent = $("pow-diff").value; });
+    $("pow-rate").addEventListener("input", () => { $("pow-rate-label").textContent = $("pow-rate").value; });
+    $("pow-start").addEventListener("click", () => {
+      if (powTimer) return;
+      powState.start = performance.now();
+      powTimer = setInterval(powTick, 50);
+    });
+    $("pow-stop").addEventListener("click", () => { if (powTimer) { clearInterval(powTimer); powTimer = null; } });
+    $("pow-reset").addEventListener("click", powReset);
+
+    // ------------------------------------------------------------
+    // Ch4: Merkle tree (simplified)
+    // ------------------------------------------------------------
+    let merkle = null;
+    function merkleBuild(n) {
+      const leaves = Array.from({length:n}, (_, i) => ({
+        label: `tx${i}`,
+        data: `tx${i}: ${toyHash("tx" + i + "|" + Math.random())}`,
+        hash: toyHash(`leaf|${i}|${Math.random()}`),
+        tampered:false
+      }));
+      function pairHash(a, b) {
+        const ha = a?.hash ?? "";
+        const hb = b?.hash ?? ha;
+        return toyHash(ha + "|" + hb);
+      }
+      let level = leaves.map(x => ({...x, kind:"leaf"}));
+      const levels = [level];
+      while (level.length > 1) {
+        const next = [];
+        for (let i = 0; i < level.length; i += 2) {
+          const left = level[i];
+          const right = level[i+1] || level[i];
+          next.push({ kind:"node", left, right, hash: pairHash(left, right), tampered:false });
+        }
+        level = next;
+        levels.push(level);
+      }
+      return { leaves, levels, root: levels[levels.length-1][0] };
+    }
+    function merkleRender(tamperPath = new Set()) {
+      const box = $("mtx-vis");
+      if (!merkle) {
+        drawSvg(box, (svg)=>{ drawText(svg, 12, 20, "点击“生成默克尔树”开始", { fill:"var(--muted)", size: 12 }); });
+        return;
+      }
+      drawSvg(box, (svg, w, h) => {
+        const L = merkle.levels.length;
+        const padX = 18;
+        const padY = 18;
+        const usableH = h - padY*2;
+        const dy = usableH / Math.max(1, L-1);
+
+        // Compute positions per node by index within level
+        const pos = new Map();
+        for (let li = 0; li < L; li++) {
+          const level = merkle.levels[li];
+          const y = h - padY - li*dy;
+          const dx = (w - padX*2) / Math.max(1, level.length-1);
+          level.forEach((node, i) => {
+            const x = padX + i*dx;
+            pos.set(node, { x, y });
+          });
+        }
+        // Draw edges
+        for (let li = 1; li < L; li++) {
+          const level = merkle.levels[li];
+          level.forEach((node) => {
+            const p = pos.get(node);
+            const pl = pos.get(node.left);
+            const pr = pos.get(node.right);
+            if (pl && p) svg.appendChild(svgEl("line", { x1:pl.x, y1:pl.y, x2:p.x, y2:p.y, stroke: tamperPath.has(node.left) || tamperPath.has(node) ? "rgba(248,113,113,0.6)" : "rgba(148,163,184,0.35)", "stroke-width": 2 }));
+            if (pr && p) svg.appendChild(svgEl("line", { x1:pr.x, y1:pr.y, x2:p.x, y2:p.y, stroke: tamperPath.has(node.right) || tamperPath.has(node) ? "rgba(248,113,113,0.6)" : "rgba(148,163,184,0.35)", "stroke-width": 2 }));
+          });
+        }
+        // Draw nodes
+        for (let li = 0; li < L; li++) {
+          const level = merkle.levels[li];
+          level.forEach((node, i) => {
+            const p = pos.get(node);
+            const isRoot = (li === L-1);
+            const isLeaf = (li === 0);
+            const highlight = tamperPath.has(node);
+            const fill = highlight ? "rgba(248,113,113,0.85)" : (isRoot ? "rgba(34,211,238,0.85)" : (isLeaf ? "rgba(52,211,153,0.75)" : "rgba(167,139,250,0.70)"));
+            const r = isRoot ? 14 : 11;
+            svg.appendChild(svgEl("circle", { cx:p.x, cy:p.y, r, fill, stroke:"rgba(255,255,255,0.35)", "stroke-width":1 }));
+            drawText(svg, p.x, p.y+4, node.hash.slice(0,4), { anchor:"middle", fill:"var(--panel)", size: 11 });
+            if (isLeaf) drawText(svg, p.x, p.y+22, `tx${i}`, { anchor:"middle", fill:"var(--muted)", size: 11 });
+            if (isRoot) drawText(svg, p.x, p.y-18, "root", { anchor:"middle", fill:"var(--muted)", size: 12 });
+          });
+        }
+      });
+    }
+    function merkleRecomputeWithTamper(idx) {
+      if (!merkle) return { path: new Set(), oldRoot:"", newRoot:"" };
+      const oldRoot = merkle.root.hash;
+      const leaves = merkle.leaves;
+      if (idx < 0 || idx >= leaves.length) idx = 0;
+      leaves[idx].hash = toyHash(leaves[idx].hash + "|TAMPER");
+      // rebuild levels deterministically from modified leaves
+      const n = leaves.length;
+      const rebuilt = merkleBuild(n);
+      rebuilt.leaves.forEach((l, i) => { l.hash = leaves[i].hash; });
+      // Now compute internal nodes from fixed leaves
+      function pairHash(ha, hb){ return toyHash(ha + "|" + hb); }
+      let level = rebuilt.leaves.map(x => ({...x, kind:"leaf"}));
+      const levels = [level];
+      while (level.length > 1) {
+        const next = [];
+        for (let i = 0; i < level.length; i += 2) {
+          const left = level[i];
+          const right = level[i+1] || level[i];
+          next.push({ kind:"node", left, right, hash: pairHash(left.hash, right.hash) });
+        }
+        level = next;
+        levels.push(level);
+      }
+      rebuilt.levels = levels;
+      rebuilt.root = levels[levels.length-1][0];
+
+      // build tamper path (leaf -> root)
+      const path = new Set();
+      let currentIdx = idx;
+      path.add(rebuilt.levels[0][currentIdx]);
+      for (let li = 1; li < rebuilt.levels.length; li++) {
+        currentIdx = Math.floor(currentIdx / 2);
+        path.add(rebuilt.levels[li][currentIdx]);
+      }
+      merkle = rebuilt;
+      return { path, oldRoot, newRoot: merkle.root.hash };
+    }
+    $("mtx-build").addEventListener("click", () => {
+      const n = clamp(Number($("mtx-n").value) || 8, 2, 16);
+      merkle = merkleBuild(n);
+      $("mtx-desc").textContent = `已生成 ${n} 笔交易的默克尔树：root=${merkle.root.hash}。`;
+      merkleRender(new Set());
+    });
+    $("mtx-tamper").addEventListener("click", () => {
+      if (!merkle) return;
+      const idx = clamp(Number($("mtx-tamper-idx").value) || 0, 0, merkle.leaves.length-1);
+      const { path, oldRoot, newRoot } = merkleRecomputeWithTamper(idx);
+      $("mtx-desc").textContent = `篡改 tx${idx} 后，root 从 ${oldRoot} 变为 ${newRoot}（红色为受影响路径）。`;
+      merkleRender(path);
+    });
+
+    // ------------------------------------------------------------
+    // Ch5: network & fork toy simulation
+    // ------------------------------------------------------------
+    let netTimer = null;
+    let netState = null;
+    function netInit() {
+      const N = Number($("net-n").value);
+      netState = {
+        N,
+        nodes: Array.from({length:N}, (_, i) => ({ id:i, tip:"A", forkTip:null, seenFork:false })),
+        heightA: 0,
+        heightB: 0,
+        tick: 0,
+        forks: 0,
+        mined: 0
+      };
+      $("net-desc").textContent = "点击“开始”：模拟出块与传播。传播延迟越大/出块越快，越容易出现短暂分叉。";
+      netDraw();
+    }
+    function netDraw() {
+      const box = $("net-vis");
+      if (!netState) return;
+      drawSvg(box, (svg, w, h) => {
+        const cx = w/2, cy = h/2, R = Math.min(w,h)*0.36;
+        netState.nodes.forEach((n, i) => {
+          const ang = (i / netState.N) * Math.PI * 2 - Math.PI/2;
+          n.x = cx + Math.cos(ang)*R;
+          n.y = cy + Math.sin(ang)*R;
+        });
+        // ring edges
+        for (let i = 0; i < netState.N; i++) {
+          const a = netState.nodes[i], b = netState.nodes[(i+1)%netState.N];
+          svg.appendChild(svgEl("line", { x1:a.x, y1:a.y, x2:b.x, y2:b.y, stroke:"rgba(148,163,184,0.20)", "stroke-width":1 }));
+        }
+        // nodes
+        netState.nodes.forEach((n) => {
+          const isFork = n.tip === "B";
+          const fill = isFork ? "rgba(248,113,113,0.78)" : "rgba(34,211,238,0.68)";
+          svg.appendChild(svgEl("circle", { cx:n.x, cy:n.y, r:10, fill, stroke:"rgba(255,255,255,0.35)", "stroke-width":1 }));
+          drawText(svg, n.x, n.y+4, String(n.id), { anchor:"middle", fill:"var(--panel)", size: 11 });
+        });
+        drawText(svg, 12, 18, `A高度=${netState.heightA}  B高度=${netState.heightB}  forks=${netState.forks}  mined=${netState.mined}`, { fill:"var(--muted)", size: 12 });
+      });
+    }
+    function netStep() {
+      if (!netState) return;
+      netState.tick++;
+      const lat = Number($("net-lat").value);
+      const blockTime = Number($("net-blocktime").value);
+
+      // Mining: every blockTime seconds on average -> use probability per tick (200ms)
+      const tickSec = 0.20;
+      const mineProb = tickSec / Math.max(0.5, blockTime);
+      if (Math.random() < mineProb) {
+        // sometimes create competing blocks around same time
+        const fork = Math.random() < clamp(lat / 700, 0.05, 0.55);
+        if (fork) {
+          netState.heightA++;
+          netState.heightB++;
+          netState.forks++;
+          // half nodes see A first, half see B first
+          netState.nodes.forEach((n, i) => { n.tip = (i % 2 === 0) ? "A" : "B"; });
+        } else {
+          // extend main
+          netState.heightA++;
+          netState.nodes.forEach(n => n.tip = "A");
+        }
+        netState.mined++;
+      }
+
+      // Propagation resolves fork: after some time, one chain becomes longer
+      if (netState.heightA !== netState.heightB) {
+        const winner = netState.heightA > netState.heightB ? "A" : "B";
+        netState.nodes.forEach(n => n.tip = winner);
+      } else {
+        // if equal, chance to converge gradually based on latency
+        const settle = Math.random() < (0.12 + (600 - lat) / 600 * 0.20);
+        if (settle) netState.nodes.forEach(n => n.tip = "A");
+      }
+
+      $("net-n-label").textContent = $("net-n").value;
+      $("net-lat-label").textContent = $("net-lat").value;
+      $("net-blocktime-label").textContent = $("net-blocktime").value;
+      $("net-desc").textContent = `传播延迟 ${lat}ms、出块间隔约 ${blockTime}s：forks=${netState.forks}。直觉：延迟/出块比越大，越容易短暂分叉。`;
+      netDraw();
+    }
+    $("net-start").addEventListener("click", () => {
+      if (!netState) netInit();
+      if (netTimer) return;
+      netTimer = setInterval(netStep, 200);
+    });
+    $("net-stop").addEventListener("click", () => { if (netTimer) { clearInterval(netTimer); netTimer=null; } });
+    $("net-reset").addEventListener("click", () => { if (netTimer) { clearInterval(netTimer); netTimer=null; } netInit(); });
+    $("net-n").addEventListener("input", () => { if (netTimer) { clearInterval(netTimer); netTimer=null; } netInit(); });
+
+    // ------------------------------------------------------------
+    // Ch10: privacy toy graph
+    // ------------------------------------------------------------
+    function privGen() {
+      const txN = Number($("priv-tx").value);
+      const reuse = Number($("priv-reuse").value);
+      $("priv-tx-label").textContent = String(txN);
+      $("priv-reuse-label").textContent = reuse.toFixed(2);
+
+      // generate addresses
+      let addrCount = Math.max(6, Math.floor(txN * (1 - reuse) / 2));
+      const addrs = Array.from({length: addrCount}, (_, i) => ({ id:i, degree:0 }));
+      const edges = [];
+      let hot = 0;
+      for (let t = 0; t < txN; t++) {
+        const from = (Math.random() < reuse) ? hot : Math.floor(Math.random()*addrCount);
+        const to = (Math.random() < reuse) ? hot : Math.floor(Math.random()*addrCount);
+        if (Math.random() < reuse*0.35) hot = from;
+        if (from !== to) edges.push([from, to]);
+        addrs[from].degree++; addrs[to].degree++;
+      }
+      const maxDeg = Math.max(...addrs.map(a => a.degree), 1);
+      $("priv-desc").textContent = `生成 ${txN} 条交易边，地址数约 ${addrCount}。复用概率越高，少数地址的度数会变高，图更集中（更易关联）。`;
+
+      const box = $("priv-vis");
+      drawSvg(box, (svg, w, h) => {
+        const cx = w/2, cy = h/2;
+        // place addresses in circle, jitter by degree
+        addrs.forEach((a, i) => {
+          const ang = (i / addrs.length) * Math.PI*2;
+          const r = Math.min(w,h) * (0.18 + 0.22*(1 - a.degree/maxDeg)) + Math.random()*10;
+          a.x = cx + Math.cos(ang)*r;
+          a.y = cy + Math.sin(ang)*r;
+        });
+        edges.forEach(([u,v]) => {
+          const a = addrs[u], b = addrs[v];
+          svg.appendChild(svgEl("line", { x1:a.x, y1:a.y, x2:b.x, y2:b.y, stroke:"rgba(148,163,184,0.22)", "stroke-width":1 }));
+        });
+        addrs.forEach((a) => {
+          const r = 6 + (a.degree/maxDeg)*7;
+          const fill = a.degree > maxDeg*0.7 ? "rgba(234,179,8,0.85)" : "rgba(52,211,153,0.75)";
+          svg.appendChild(svgEl("circle", { cx:a.x, cy:a.y, r, fill, stroke:"rgba(255,255,255,0.35)", "stroke-width":1 }));
+        });
+      });
+    }
+    $("priv-gen").addEventListener("click", privGen);
+
+    // ------------------------------------------------------------
+    // Ch11: attacker success probability (whitepaper formula)
+    // ------------------------------------------------------------
+    function factorial(n) { let r=1; for (let i=2;i<=n;i++) r*=i; return r; }
+    function attackerProb(q, z) {
+      const p = 1 - q;
+      if (p <= q) return 1;
+      if (z === 0) return 1;
+      const lambda = z * q / p;
+      let sum = 0;
+      for (let k = 0; k <= z; k++) {
+        const poisson = Math.pow(lambda, k) * Math.exp(-lambda) / factorial(k);
+        sum += poisson * (1 - Math.pow(q / p, z - k));
+      }
+      return 1 - sum;
+    }
+    function drawProbChart(q) {
+      const svg = $("prob-chart");
+      svg.innerHTML = "";
+      const maxZ = 30;
+      const points = [];
+      for (let z = 0; z <= maxZ; z++) points.push({ z, p: attackerProb(q, z) });
+      const maxP = Math.max(...points.map(x => x.p), 1e-6);
+
+      svg.appendChild(svgEl("polyline", { points: "0,100 100,100", stroke:"rgba(148,163,184,0.55)", "stroke-width":1.2, fill:"none" }));
+      svg.appendChild(svgEl("polyline", { points: "0,0 0,100", stroke:"rgba(148,163,184,0.25)", "stroke-width":1.0, fill:"none" }));
+
+      const polyPoints = points.map((pt, i) => {
+        const x = (pt.z / maxZ) * 100;
+        const y = 100 - (pt.p / maxP) * 92;
+        return `${x},${y}`;
+      }).join(" ");
+      svg.appendChild(svgEl("polyline", { points: polyPoints, stroke:"var(--accent)", "stroke-width":2.4, fill:"none" }));
+
+      // markers every 5
+      points.forEach(pt => {
+        if (pt.z % 5 !== 0) return;
+        const x = (pt.z / maxZ) * 100;
+        const y = 100 - (pt.p / maxP) * 92;
+        svg.appendChild(svgEl("circle", { cx:x, cy:y, r:2.3, fill:"var(--accent-3)" }));
+      });
+    }
+    function renderProb() {
+      const q = Number($("q-slider").value);
+      const z = Number($("z-slider").value);
+      const p = attackerProb(q, z);
+      $("q-label").textContent = q.toFixed(2);
+      $("z-label").textContent = String(z);
+      $("prob-desc").textContent = `q=${q.toFixed(2)}，z=${z} 时，攻击者追赶成功概率 P≈ ${(p*100).toFixed(6)}%。（z 越大，P 指数级下降）`;
+      drawProbChart(q);
+    }
+
+    // ------------------------------------------------------------
+    // Bind inputs + initial render
+    // ------------------------------------------------------------
+    renderOpenLink();
+    ["in-count","out-count","amount-total","fee-rate"].forEach(id => $(id).addEventListener("input", drawUtxo));
+    ["q-slider","z-slider"].forEach(id => $(id).addEventListener("input", renderProb));
+    ["net-lat","net-blocktime"].forEach(id => $(id).addEventListener("input", () => {
+      $("net-lat-label").textContent = $("net-lat").value;
+      $("net-blocktime-label").textContent = $("net-blocktime").value;
+    }));
+    $("pow-diff-label").textContent = $("pow-diff").value;
+    $("pow-rate-label").textContent = $("pow-rate").value;
+
+    drawUtxo();
+    initDs();
+    buildTimestampChain();
+    powReset();
+    merkle = merkleBuild(clamp(Number($("mtx-n").value)||8,2,16));
+    $("mtx-desc").textContent = `已生成 ${merkle.leaves.length} 笔交易的默克尔树：root=${merkle.root.hash}。`;
+    merkleRender(new Set());
+    netInit();
+    privGen();
+    renderProb();
+
+    window.addEventListener("resize", () => {
+      drawUtxo();
+      drawDs();
+      drawTimestampChain();
+      drawPow();
+      merkleRender(new Set());
+      netDraw();
+      privGen();
+    });
+  </script>
+</body>
+</html>
